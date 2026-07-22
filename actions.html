@@ -102,7 +102,9 @@
 </div>
 
 <script>
-const API = "";   // same origin
+const API = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+  ? 'http://localhost:5000'
+  : 'https://utix-h9t5.onrender.com';
 
 // tabs
 document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
