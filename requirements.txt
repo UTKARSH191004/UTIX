@@ -1,0 +1,6 @@
+psycopg2-binary==2.9.9
+stix2==3.0.1
+validators==0.35.0
+flask>=3.0
+flask-cors>=4.0
+requests>=2.31

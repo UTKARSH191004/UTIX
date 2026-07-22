@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UTIX — Actions &amp; Provenance</title>
+<style>
+  :root{
+    --bg:#0b0f17; --panel:#121826; --panel2:#0e1420; --border:#1f2a3d;
+    --text:#dbe4f3; --muted:#7c8aa5; --accent:#4f9cf9; --good:#2fbf71;
+    --warn:#e8b339; --bad:#e05555; --mono:'JetBrains Mono',Consolas,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;padding:24px;max-width:1100px;margin:0 auto}
+  h1{font-size:22px;margin-bottom:4px}
+  h1 span{color:var(--accent)}
+  .sub{color:var(--muted);font-size:13px;margin-bottom:22px}
+  .sub a{color:var(--accent)}
+  .tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+  .tab{padding:8px 16px;border:1px solid var(--border);border-radius:8px;background:var(--panel);cursor:pointer;font-size:14px;color:var(--muted)}
+  .tab.active{color:var(--text);border-color:var(--accent);background:var(--panel2)}
+  .panel{display:none;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:20px}
+  .panel.active{display:block}
+  .panel h2{font-size:16px;margin-bottom:6px}
+  .panel p.desc{color:var(--muted);font-size:13px;margin-bottom:14px;line-height:1.5}
+  input[type=text],textarea,select{width:100%;background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:10px;font-size:14px;font-family:var(--mono)}
+  textarea{min-height:160px;resize:vertical}
+  button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10px 18px;font-size:14px;cursor:pointer;margin-top:10px}
+  button:hover{filter:brightness(1.12)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .row>*{flex:1;min-width:180px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:6px}
+  .card{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:14px}
+  .card h3{font-size:14px;margin-bottom:4px}
+  .card p{font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.45}
+  .card a{display:inline-block;font-size:13px;color:var(--accent);text-decoration:none;font-family:var(--mono)}
+  .out{margin-top:16px;font-size:13px}
+  .kv{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--border);font-size:13px}
+  .kv b{font-family:var(--mono)}
+  .badge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:11px;font-weight:600}
+  .b-crit{background:#3d1420;color:#ff7a7a}.b-high{background:#3d2a14;color:#ffb35c}
+  .b-med{background:#2f3116;color:#e5e06a}.b-low{background:#14303d;color:#6ecff2}
+  .b-rev{background:#232838;color:#8b93a8}
+  table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12.5px}
+  th,td{padding:7px 8px;border-bottom:1px solid var(--border);text-align:left}
+  th{color:var(--muted);font-weight:600}
+  td.mono{font-family:var(--mono);word-break:break-all}
+  .voucher{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-top:8px}
+  .voucher .name{font-weight:600;font-size:13px}
+  .voucher .meta{color:var(--muted);font-size:12px;font-family:var(--mono);margin-top:3px}
+  .bar{height:6px;background:#1a2233;border-radius:3px;margin-top:8px;overflow:hidden}
+  .bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--bad),var(--warn),var(--good))}
+  .note{font-size:12px;color:var(--muted);margin-top:10px}
+  .err{color:var(--bad);margin-top:10px;font-size:13px}
+  .ok{color:var(--good)}
+  code{font-family:var(--mono);font-size:12px;background:var(--panel2);padding:2px 6px;border-radius:5px}
+</style>
+</head>
+<body>
+<h1><span>UTIX</span> Actions &amp; Provenance</h1>
+<div class="sub">Explainable scores · self-cleaning exports · match your own logs — <a href="/">← back to dashboard</a></div>
+
+<div class="tabs">
+  <div class="tab active" data-t="prov">🔍 Provenance Card</div>
+  <div class="tab" data-t="exp">📤 Exports</div>
+  <div class="tab" data-t="match">🎯 Match My Logs</div>
+</div>
+
+<!-- ── Provenance ─────────────────────────────────────────── -->
+<div class="panel active" id="p-prov">
+  <h2>Score Provenance Card</h2>
+  <p class="desc">Why is this IOC's score what it is? See every source that vouched, its reliability &amp; recency weight, the corroboration adjustment, the decay rule, and the projected auto-revocation date.</p>
+  <div class="row">
+    <input type="text" id="prov-value" placeholder="Exact IOC value, e.g. 45.155.205.233:443 or evil-domain.com">
+    <button onclick="loadProvenance()" style="flex:0 0 140px">Explain score</button>
+  </div>
+  <div class="out" id="prov-out"></div>
+</div>
+
+<!-- ── Exports ────────────────────────────────────────────── -->
+<div class="panel" id="p-exp">
+  <h2>Self-Cleaning Intelligence Exports</h2>
+  <p class="desc">Point your firewall or IDS at these URLs. Every export contains only <b>active, non-revoked</b> IOCs whose <b>decayed</b> confidence meets the threshold — stale entries fall out automatically as scores decay. No more blocking IPs that were C2 servers two years ago.</p>
+  <div class="row" style="max-width:420px">
+    <label style="flex:0 0 auto;color:var(--muted);font-size:13px">Min live confidence</label>
+    <input type="text" id="exp-min" value="70" style="flex:0 0 90px">
+  </div>
+  <div class="grid" id="exp-grid"></div>
+  <p class="note">Tip: on a Palo Alto firewall, add the EDL URL under <code>Objects → External Dynamic Lists</code>. On pfSense, use pfBlockerNG with the IP list URL.</p>
+</div>
+
+<!-- ── Log matching ───────────────────────────────────────── -->
+<div class="panel" id="p-match">
+  <h2>Match My Logs Against Threat Intel</h2>
+  <p class="desc">Paste DNS logs, firewall exports, proxy logs, or EDR hash dumps (defanged notation like <code>1.2.3[.]4</code> and <code>hxxp://</code> is handled). UTIX extracts IPs, domains, URLs and hashes, then cross-matches them against the IOC database. Hits are stored for the audit trail.</p>
+  <textarea id="match-text" placeholder="2026-07-04 09:12:33 host-17 DNS query gozi-c2[.]top&#10;2026-07-04 09:12:41 TCP 10.0.0.5 → 45.155.205.233:443 SYN&#10;sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 quarantine.exe"></textarea>
+  <div class="row">
+    <input type="text" id="match-label" placeholder="Label (e.g. fw-export-jul04.log)" style="max-width:320px">
+    <button onclick="runMatch()" style="flex:0 0 160px">Run match</button>
+  </div>
+  <div class="out" id="match-out"></div>
+</div>
+
+<script>
+const API = "";   // same origin
+
+// tabs
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+  document.querySelectorAll(".panel").forEach(x=>x.classList.remove("active"));
+  t.classList.add("active");
+  document.getElementById("p-"+t.dataset.t).classList.add("active");
+});
+
+// ── exports grid ──
+const FORMATS = [
+  ["edl-ip","IP Blocklist (EDL)","Plain-text IPs for Palo Alto EDL, pfSense, FortiGate feeds."],
+  ["edl-domain","Domain Blocklist","Plain-text domains for DNS firewalls / RPZ pipelines."],
+  ["edl-url","URL Blocklist","Malicious URLs for proxies and secure web gateways."],
+  ["suricata","Suricata Rules","IDS alert rules for C2 IPs, DNS queries and HTTP URIs."],
+  ["snort","Snort Rules","Snort 2.x alert rules for botnet C2 traffic."],
+  ["sigma","Sigma Rules","SIEM detections: malicious DNS queries + malware hashes."],
+  ["stix","STIX 2.1 Bundle","Standards-based bundle for MISP / OpenCTI / TAXII import."],
+];
+function renderExports(){
+  const min = encodeURIComponent(document.getElementById("exp-min").value || 70);
+  document.getElementById("exp-grid").innerHTML = FORMATS.map(([f,name,desc])=>`
+    <div class="card"><h3>${name}</h3><p>${desc}</p>
+      <a href="${API}/api/export/${f}?min_confidence=${min}" target="_blank">/api/export/${f}</a>
+    </div>`).join("");
+}
+document.getElementById("exp-min").addEventListener("input", renderExports);
+renderExports();
+
+// ── provenance ──
+function badge(sev){
+  const cls = {CRITICAL:"b-crit",HIGH:"b-high",MEDIUM:"b-med",LOW:"b-low",REVOKED:"b-rev"}[sev]||"b-rev";
+  return `<span class="badge ${cls}">${sev}</span>`;
+}
+async function loadProvenance(){
+  const v = document.getElementById("prov-value").value.trim();
+  const out = document.getElementById("prov-out");
+  if(!v){ out.innerHTML = '<div class="err">Enter an IOC value first.</div>'; return; }
+  out.innerHTML = "Loading…";
+  try{
+    const r = await fetch(`${API}/api/provenance?value=${encodeURIComponent(v)}`);
+    const d = await r.json();
+    if(d.error){ out.innerHTML = `<div class="err">${d.error}</div>`; return; }
+    const vs = d.sources.vouchers.map(s=>`
+      <div class="voucher">
+        <div class="name">${s.source} — vendor score ${s.vendor_score}</div>
+        <div class="meta">reliability ${s.reliability}${s.reliability_known?"":" (default)"} × recency ${s.recency_factor} (${s.days_since_seen}d ago) = weight ${s.effective_weight}</div>
+      </div>`).join("");
+    out.innerHTML = `
+      <div class="kv"><span>IOC</span><b>${d.ioc_value} <span style="color:var(--muted)">(${d.ioc_type})</span></b></div>
+      <div class="kv"><span>Verdict</span><b>${badge(d.verdict.severity)} &nbsp; live score ${d.verdict.current_score}/100 ${d.verdict.is_revoked?'· <span style="color:var(--bad)">auto-revoked</span>':''}</b></div>
+      <div class="bar"><i style="width:${d.verdict.current_score}%"></i></div>
+      <h2 style="margin-top:18px;font-size:14px">1 · Sources that vouched (${d.sources.count})</h2>
+      ${vs}
+      <h2 style="margin-top:18px;font-size:14px">2 · Aggregation</h2>
+      <div class="kv"><span>Weighted average</span><b>${d.aggregation.weighted_average}</b></div>
+      <div class="kv"><span>Corroboration adjustment</span><b>${d.aggregation.corroboration_adjust>=0?"+":""}${d.aggregation.corroboration_adjust}</b></div>
+      <div class="kv"><span>Aggregated (pre-decay)</span><b>${d.aggregation.aggregated_score}</b></div>
+      <div class="note">${d.aggregation.formula}</div>
+      <h2 style="margin-top:18px;font-size:14px">3 · Decay lifecycle</h2>
+      <div class="kv"><span>Rule</span><b>lifetime ${d.decay.rule.lifetime}d · decayPound ${d.decay.rule.decay_pound} · revoke &lt; ${d.decay.rule.revoke_at}</b></div>
+      <div class="kv"><span>Alive for</span><b>${d.decay.days_alive} days (first seen ${d.decay.first_seen||"?"})</b></div>
+      <div class="kv"><span>Points lost to decay</span><b>−${d.decay.points_lost}</b></div>
+      <div class="kv"><span>Half-life date</span><b>${d.decay.half_life_date||"—"}</b></div>
+      <div class="kv"><span>Auto-revocation date</span><b>${d.decay.revoke_date||"—"} ${d.decay.revoke_day!=null?`(day ${d.decay.revoke_day})`:""}</b></div>
+      <div class="note">${d.decay.formula}</div>`;
+  }catch(e){ out.innerHTML = `<div class="err">${e}</div>`; }
+}
+
+// ── log matching ──
+async function runMatch(){
+  const text = document.getElementById("match-text").value;
+  const label = document.getElementById("match-label").value || "pasted text";
+  const out = document.getElementById("match-out");
+  if(!text.trim()){ out.innerHTML='<div class="err">Paste some log text first.</div>'; return; }
+  out.innerHTML = "Extracting &amp; matching…";
+  try{
+    const r = await fetch(`${API}/api/match`, {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({text, label})
+    });
+    const d = await r.json();
+    if(d.error){ out.innerHTML=`<div class="err">${d.error}</div>`; return; }
+    let html = `<div class="kv"><span>Lines scanned</span><b>${d.total_lines}</b></div>
+      <div class="kv"><span>Observables extracted</span><b>${d.observables}</b></div>
+      <div class="kv"><span>Threat-intel hits</span><b class="${d.hit_count? '':'ok'}" style="color:${d.hit_count?'var(--bad)':'var(--good)'}">${d.hit_count}</b></div>`;
+    if(d.hit_count){
+      html += `<table><tr><th>Observable</th><th>Line</th><th>Matched IOC</th><th>Threat</th><th>Live conf</th><th>Source</th></tr>` +
+        d.hits.map(h=>`<tr>
+          <td class="mono">${h.observable}</td><td>${h.line_number}</td>
+          <td class="mono">${h.ioc_value}</td><td>${h.threat_type||"—"}</td>
+          <td><b>${h.live_confidence??"—"}</b></td><td>${h.source}</td></tr>`).join("") + "</table>" +
+        `<div class="note">Click any IOC in the Provenance tab to see exactly why it's scored that way.</div>`;
+    } else {
+      html += `<div class="note ok" style="color:var(--good)">✓ No known-bad indicators found in this sample.</div>`;
+    }
+    out.innerHTML = html;
+  }catch(e){ out.innerHTML = `<div class="err">${e}</div>`; }
+}
+</script>
+</body>
+</html>
