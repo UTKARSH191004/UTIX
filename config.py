@@ -44,6 +44,7 @@ DB_CONFIG = {
     "dbname":   os.environ.get("UTIX_DB_NAME", "threat_intel"),
     "user":     os.environ.get("UTIX_DB_USER", "postgres"),
     "password": os.environ.get("UTIX_DB_PASSWORD", ""),
+    "sslmode":  os.environ.get("UTIX_DB_SSLMODE", "prefer"),
 }
 
 # ── Connector API keys (never commit real values) ────────────────────────────
