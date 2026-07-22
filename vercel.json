@@ -1,5 +1,10 @@
 {
-  "rewrites": [
-    { "source": "/", "destination": "/threat-intel-dashboard.html" }
+  "version": 2,
+  "builds": [
+    { "src": "*.html", "use": "@vercel/static" }
+  ],
+  "routes": [
+    { "src": "/", "dest": "/threat-intel-dashboard.html" },
+    { "src": "/actions", "dest": "/actions.html" }
   ]
 }
